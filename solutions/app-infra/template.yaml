@@ -41,35 +41,14 @@ Parameters:
       - Linear10PercentEvery2Minutes
       - Linear10PercentEvery3Minutes
       - AllAtOnce
-  AlertsStackName:
-    Type: String
-    Description: >
-      The name of a Dev Platform build notifications stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/build-notifications)
-      that contains SNS topics for alarms
-    Default: "CHANGEME"
-  CertificateStackName:
-    Type: String
-    Description: >
-      The name of a Dev Platform certificate stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/certificate)
-      in this application's region, configured for use with this application's domain or a parent domain of it
-    Default: "CHANGEME"
-  CloudFrontStackName:
-    Type: String
-    Description: >
-      The name of a Dev Platform CloudFront stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/cloudfront-distribution)
-      configured for use with this application
-    Default: "CHANGEME"
-  HostedZoneStackName:
-    Type: String
-    Description: >
-      The name of a stack which configures the hosted zone for your application's domain or a parent domain of it.
-      The stack should export a HostedZoneId output. There is no Dev Platform stack so this needs to be a custom stack.
-      See https://github.com/govuk-one-login/account-components/blob/main/solutions/infra/hosted_zone.tf
-      for how this is configured for Account Components.
-    Default: "CHANGEME"
 
 Mappings:
   EnvironmentConfiguration:
+    all:
+      AlertsStackName: CHANGEME # The name of a Dev Platform build notifications stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/build-notifications) that contains SNS topics for alarms
+      CertificateStackName: CHANGEME # The name of a Dev Platform certificate stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/certificate) in this application's region, configured for use with this application's domain or a parent domain of it
+      CloudFrontStackName: CHANGEME # The name of a Dev Platform CloudFront stack (https://github.com/govuk-one-login/devplatform-deploy/tree/main/cloudfront-distribution) configured for use with this application
+      HostedZoneStackName: CHANGEME # The name of a stack which configures the hosted zone for your application's domain or a parent domain of it. The stack should export a HostedZoneId output. There is no Dev Platform stack so this needs to be a custom stack. See https://github.com/govuk-one-login/account-components/blob/main/solutions/infra/hosted_zone.tf for how this is configured for Account Components.
     dev:
       dynatraceSecretArn: arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceNonProductionVariables # pragma: allowlist secret
       lambdaLogLevel: DEBUG
@@ -403,7 +382,11 @@ Resources:
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
       AlarmActions:
-        - Fn::ImportValue: !Sub ${AlertsStackName}-CriticalAlertsTopicArn # CHANGEME change as necessary for your application
+        - Fn::ImportValue:
+            Fn::Sub:
+              - "${AlertsStack}-CriticalAlertsTopicArn" # CHANGEME change as necessary for your application
+              - AlertsStack:
+                  !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   SessionSecret:
     Type: AWS::SecretsManager::Secret
@@ -451,7 +434,11 @@ Resources:
       DomainName:
         !FindInMap [EnvironmentConfiguration, !Ref Environment, frontendDomain]
       RegionalCertificateArn:
-        Fn::ImportValue: !Sub ${CertificateStackName}-CertificateARN
+        Fn::ImportValue:
+          Fn::Sub:
+            - "${CertificateStack}-CertificateARN"
+            - CertificateStack:
+                !FindInMap [EnvironmentConfiguration, all, CertificateStackName]
       EndpointConfiguration:
         Types:
           - REGIONAL
@@ -471,7 +458,11 @@ Resources:
             ]
       Type: A
       HostedZoneId:
-        Fn::ImportValue: !Sub ${HostedZoneStackName}-HostedZoneId
+        Fn::ImportValue:
+          Fn::Sub:
+            - "${HostedZoneStack}-HostedZoneId"
+            - HostedZoneStack:
+                !FindInMap [EnvironmentConfiguration, all, HostedZoneStackName]
       AliasTarget:
         DNSName: !GetAtt FrontendApiDomain.RegionalDomainName
         HostedZoneId: !GetAtt FrontendApiDomain.RegionalHostedZoneId
@@ -481,7 +472,11 @@ Resources:
     Type: "AWS::WAFv2::WebACLAssociation"
     Properties:
       WebACLArn:
-        Fn::ImportValue: !Sub ${CloudFrontStackName}-CloakingOriginWebACLArn
+        Fn::ImportValue:
+          Fn::Sub:
+            - "${CloudFrontStack}-CloakingOriginWebACLArn"
+            - CloudFrontStack:
+                !FindInMap [EnvironmentConfiguration, all, CloudFrontStackName]
       ResourceArn: !Sub "arn:aws:apigateway:${AWS::Region}::/restapis/${FrontendApiGateway}/stages/${Environment}"
     DependsOn:
       - FrontendApiGatewayStage # This resource is created as part of the RestApi resource
@@ -493,10 +488,22 @@ Resources:
         !FindInMap [EnvironmentConfiguration, !Ref Environment, frontendDomain]
       Type: A
       HostedZoneId:
-        Fn::ImportValue: !Sub ${HostedZoneStackName}-HostedZoneId
+        Fn::ImportValue:
+          Fn::Sub:
+            - "${HostedZoneStack}-HostedZoneId"
+            - HostedZoneStack:
+                !FindInMap [EnvironmentConfiguration, all, HostedZoneStackName]
       AliasTarget:
         DNSName:
-          Fn::ImportValue: !Sub ${CloudFrontStackName}-DistributionDomain
+          Fn::ImportValue:
+            Fn::Sub:
+              - "${CloudFrontStack}-DistributionDomain"
+              - CloudFrontStack:
+                  !FindInMap [
+                    EnvironmentConfiguration,
+                    all,
+                    CloudFrontStackName,
+                  ]
         HostedZoneId: "Z2FDTNDATAQYW2" # CloudFront hosted zone ID
         EvaluateTargetHealth: false
 
@@ -670,8 +677,16 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-SecondLineAlertsTopicArn # CHANGEME change as necessary for your application
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-SecondLineAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendApiGatewayHighLatencyAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -689,7 +704,11 @@ Resources:
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
       AlarmActions:
-        - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+        - Fn::ImportValue:
+            Fn::Sub:
+              - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+              - AlertsStack:
+                  !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambdaErrorsAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -709,8 +728,16 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-SecondLineAlertsTopicArn # CHANGEME change as necessary for your application
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-SecondLineAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambdaThrottlesAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -728,7 +755,11 @@ Resources:
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
       AlarmActions:
-        - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+        - Fn::ImportValue:
+            Fn::Sub:
+              - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+              - AlertsStack:
+                  !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambdaLogErrorMetricFilter:
     Type: AWS::Logs::MetricFilter
@@ -756,8 +787,16 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-SecondLineAlertsTopicArn # CHANGEME change as necessary for your application
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-SecondLineAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambda5XXResponseMetricFilter:
     Type: AWS::Logs::MetricFilter
@@ -813,8 +852,16 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-SecondLineAlertsTopicArn # CHANGEME change as necessary for your application
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-SecondLineAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambdaDurationAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -832,7 +879,11 @@ Resources:
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
       AlarmActions:
-        - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+        - Fn::ImportValue:
+            Fn::Sub:
+              - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+              - AlertsStack:
+                  !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
 
   FrontendLambdaColdStartInitDurationMetricFilter:
     Type: AWS::Logs::MetricFilter
@@ -872,7 +923,11 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
           - !Ref AWS::NoValue
 
   FrontendApiGatewayHighTrafficAnomalyAlarm:
@@ -902,7 +957,11 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
           - !Ref AWS::NoValue
 
   FrontendApiGatewayLowTrafficAlarm:
@@ -923,5 +982,9 @@ Resources:
       AlarmActions:
         - !If
           - IsProduction
-          - Fn::ImportValue: !Sub ${AlertsStackName}-WarningAlertsTopicArn # CHANGEME change as necessary for your application
+          - Fn::ImportValue:
+              Fn::Sub:
+                - "${AlertsStack}-WarningAlertsTopicArn" # CHANGEME change as necessary for your application
+                - AlertsStack:
+                    !FindInMap [EnvironmentConfiguration, all, AlertsStackName]
           - !Ref AWS::NoValue
