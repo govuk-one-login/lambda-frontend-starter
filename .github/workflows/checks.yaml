@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Zizmor
-        uses: zizmorcore/zizmor-action@8aaeb6d158204e73d77eb4b50bcb325641de1bd4
+        uses: zizmorcore/zizmor-action@3fad594c7b9a736b2a222eb753c7167a64c6b04b
 
   build-and-pre-commit:
     runs-on: ubuntu-latest
