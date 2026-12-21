@@ -135,7 +135,7 @@ Globals:
       - !If [
           IsLocal,
           !Ref AWS::NoValue,
-          "arn:aws:lambda:eu-west-2:216552277552:layer:Dynatrace_OneAgent_1_329_73_20260123-140641_with_collector_nodejs_arm:1",
+          "arn:aws:lambda:eu-west-2:216552277552:layer:Dynatrace_OneAgent_1_349_136_20261202-191728_with_collector_nodejs_arm:2",
         ]
     CodeSigningConfigArn: !If
       - UseCodeSigning
@@ -160,7 +160,7 @@ Globals:
     MemorySize: 1769 # so that we get ~1 VCPU (it may be possible to optimise this using AWS Lambda Power Tuning - https://github.com/alexcasalboni/aws-lambda-power-tuning)
     Architectures:
       - arm64
-    Runtime: nodejs24.x
+    Runtime: nodejs26.x
     Environment:
       Variables:
         POWERTOOLS_LOG_LEVEL:
