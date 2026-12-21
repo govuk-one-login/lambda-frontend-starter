@@ -1,0 +1,4 @@
+templates:
+  - solutions/app-infra/template.yaml
+ignore_checks:
+  - E3724 # Validate Globals section and IgnoreGlobals entries] (Additional properties are not allowed ('CodeSigningConfigArn' was unexpected)) - CodeSigningConfigArn is a valid property, SAM CLI is wrong
