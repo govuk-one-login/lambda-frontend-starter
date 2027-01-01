@@ -13,12 +13,12 @@ arrow==1.4.0 \
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \
     --hash=sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32
-aws-lambda-builders==1.72.0 \
-    --hash=sha256:3ffd826f7f9c665e3aaa887ce445a35fd30bedf8d5e60c3013477852c8595339 \
-    --hash=sha256:bb76a4f3a79f04e0cd6c0dee38f05efba59383d9e29ca883073ac478720ca44a
-aws-sam-cli==1.175.0 \
-    --hash=sha256:00839df4eb125f2676c04729e72917aec3ae07c76f58eedde341489b3978cfc2 \
-    --hash=sha256:389069390d6641fa545d91198dfddf096a6c9f64997c575dc3dca987794107e3
+aws-lambda-builders==1.73.0 \
+    --hash=sha256:220733d4f09b8cae140d690eb6d8df47d2f394afebb0c87786a8576922829edd \
+    --hash=sha256:54316efb79ebfb20df4a89b9f435f7fe2993bbd404bbe2c385c071684a56dda1
+aws-sam-cli==1.176.0 \
+    --hash=sha256:8994057c1feb455dc256254775bd87bb779badf6b0f12b5395aee939e6bbdda6 \
+    --hash=sha256:f9e40577191dd7a9a402f1da11e4d712301cfc1ee9613132805c1fc26335328d
 aws-sam-translator==1.118.0 \
     --hash=sha256:117885ba599c6f890c3a5ed20d80dde2a2a3b8c5a784fa58fdccd8ae822f34ef \
     --hash=sha256:cce37ee79f03910348047aeedefda0eb15a3c6c3c68f9b4bbda5d47ec8ef29d5
