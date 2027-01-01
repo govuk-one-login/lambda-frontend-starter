@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Assume AWS role
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           # CHANGEME add a GitHub secret called PIPELINE_GH_ACTIONS_ROLE_ARN
           # with the value of the GitHubActionsRoleArn output from your build SAM deploy pipeline stack
@@ -35,7 +35,7 @@ jobs:
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47
 
       - name: Build & publish Docker image
         working-directory: solutions/integration-tests
@@ -68,7 +68,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Assume AWS role
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           # CHANGEME add a GitHub secret called PIPELINE_GH_ACTIONS_ROLE_ARN
           # with the value of the GitHubActionsRoleArn output from your build SAM deploy pipeline stack
